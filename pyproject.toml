@@ -1,0 +1,14 @@
+[tool.poetry]
+name = "network-planning"
+version = "0.1.0"
+description = "Network Planning scaffold"
+authors = ["Your Name <you@example.com>"]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "*"
+uvicorn = {extras = ["standard"]}
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

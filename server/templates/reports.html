@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - SAL Brewing Company{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-file-alt"></i> Reports & Documentation</h1>
+    <p class="text-muted">Generate reports and access system documentation</p>
+</div>
+
+<div class="row">
+    <!-- Executive Reports -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-chart-pie"></i> Executive Reports</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <a href="/api/business-intelligence/executive-dashboard" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Executive Dashboard</h6>
+                            <small>Updated daily</small>
+                        </div>
+                        <p class="mb-1">High-level overview of network performance and KPIs</p>
+                    </a>
+                    <a href="/api/network-visibility/performance-metrics" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Performance Metrics</h6>
+                            <small>Real-time</small>
+                        </div>
+                        <p class="mb-1">Detailed performance analysis across all facilities</p>
+                    </a>
+                    <a href="/api/network-planning/optimization-report" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Network Optimization</h6>
+                            <small>Weekly</small>
+                        </div>
+                        <p class="mb-1">Route optimization and efficiency recommendations</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Operational Reports -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-cogs"></i> Operational Reports</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <a href="/api/production" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Production Summary</h6>
+                            <small>Daily</small>
+                        </div>
+                        <p class="mb-1">Brewery production capacity and utilization</p>
+                    </a>
+                    <a href="/api/warehouses" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Distribution Centers</h6>
+                            <small>Real-time</small>
+                        </div>
+                        <p class="mb-1">DC capacity, inventory, and throughput data</p>
+                    </a>
+                    <a href="/api/shipments" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Shipment Tracking</h6>
+                            <small>Live</small>
+                        </div>
+                        <p class="mb-1">Active shipments and logistics performance</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Report Builder -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-tools"></i> Custom Report Builder</h5>
+            </div>
+            <div class="card-body">
+                <form>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label class="form-label">Report Type</label>
+                            <select class="form-select">
+                                <option>Performance Analysis</option>
+                                <option>Capacity Planning</option>
+                                <option>Route Optimization</option>
+                                <option>Cost Analysis</option>
+                                <option>Custom Query</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Date Range</label>
+                            <select class="form-select">
+                                <option>Last 7 days</option>
+                                <option>Last 30 days</option>
+                                <option>Last 90 days</option>
+                                <option>Year to date</option>
+                                <option>Custom range</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Format</label>
+                            <select class="form-select">
+                                <option>PDF Report</option>
+                                <option>Excel Spreadsheet</option>
+                                <option>CSV Data</option>
+                                <option>Interactive Dashboard</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="button" class="btn btn-primary w-100">
+                                <i class="fas fa-play"></i> Generate Report
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Documentation -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-book"></i> System Documentation</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6>API Documentation</h6>
+                        <ul class="list-unstyled">
+                            <li><a href="/docs" target="_blank"><i class="fas fa-external-link-alt"></i> Interactive API Docs</a></li>
+                            <li><a href="/redoc" target="_blank"><i class="fas fa-external-link-alt"></i> ReDoc Documentation</a></li>
+                            <li><a href="/openapi.json" target="_blank"><i class="fas fa-file-code"></i> OpenAPI Schema</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>User Guides</h6>
+                        <ul class="list-unstyled">
+                            <li><a href="#"><i class="fas fa-file-pdf"></i> Network Operations Guide</a></li>
+                            <li><a href="#"><i class="fas fa-file-pdf"></i> Dashboard User Manual</a></li>
+                            <li><a href="#"><i class="fas fa-file-pdf"></i> Reporting Best Practices</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>System Information</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Version:</strong> 1.0.0</li>
+                            <li><strong>Last Updated:</strong> September 2025</li>
+                            <li><strong>Support:</strong> network-ops@salbrewing.com</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Operations - SAL Brewing Company{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-cogs"></i> Operations Center</h1>
+    <p class="text-muted">Monitor and manage production, distribution, and logistics operations</p>
+</div>
+
+<div class="row">
+    <!-- Production Overview -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-industry"></i> Production Facilities</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>{{ breweries|length }}</strong> active breweries</p>
+                <div class="list-group list-group-flush">
+                    {% for brewery in breweries[:5] %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ brewery.name }}</strong><br>
+                            <small class="text-muted">{{ brewery.city }}, {{ brewery.state }}</small>
+                        </div>
+                        <span class="badge bg-success rounded-pill">{{ brewery.capacity_millions_bbls }}M bbls</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3">
+                    <a href="/api/production" class="btn btn-primary btn-sm">
+                        <i class="fas fa-chart-line"></i> View Production Data
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Distribution Network -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-warehouse"></i> Distribution Centers</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>{{ distribution_centers|length }}</strong> distribution centers</p>
+                <div class="list-group list-group-flush">
+                    {% for dc in distribution_centers[:5] %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ dc.dc_name }}</strong><br>
+                            <small class="text-muted">{{ dc.location.city }}, {{ dc.location.state }}</small>
+                        </div>
+                        <span class="badge bg-info rounded-pill">
+                            {% if dc.tier == 'Regional Hub' %}
+                                Regional
+                            {% elif dc.tier == 'Market DC' %}
+                                Market
+                            {% else %}
+                                Metro
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3">
+                    <a href="/api/warehouses" class="btn btn-info btn-sm">
+                        <i class="fas fa-boxes"></i> View Warehouse Data
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wholesaler Network -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-truck"></i> Wholesaler Network</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>{{ wholesalers|length }}</strong> partner wholesalers</p>
+                <div class="list-group list-group-flush">
+                    {% for wholesaler in wholesalers[:5] %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ wholesaler.name }}</strong><br>
+                            <small class="text-muted">{{ wholesaler.location.city }}, {{ wholesaler.location.state }}</small>
+                        </div>
+                        <span class="badge bg-success rounded-pill">
+                            {% if wholesaler.tier == 'Major Regional' %}
+                                Major
+                            {% elif wholesaler.tier == 'Medium Market' %}
+                                Medium
+                            {% else %}
+                                Local
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3">
+                    <a href="/api/wholesalers" class="btn btn-success btn-sm">
+                        <i class="fas fa-handshake"></i> View Wholesaler Data
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Operations Metrics -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar"></i> Operations Metrics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <h3 class="text-primary">12.5M</h3>
+                        <p>Total Production Capacity<br><small class="text-muted">Barrels per year</small></p>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h3 class="text-info">850M</h3>
+                        <p>Distribution Capacity<br><small class="text-muted">Cases per year</small></p>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h3 class="text-success">2,847</h3>
+                        <p>Active Routes<br><small class="text-muted">Distribution connections</small></p>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h3 class="text-warning">98.5%</h3>
+                        <p>Network Efficiency<br><small class="text-muted">Optimized routes</small></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-tools"></i> Operations Tools</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a href="/api/network-planning" class="btn btn-outline-primary btn-lg w-100 mb-3">
+                            <i class="fas fa-project-diagram"></i><br>
+                            Network Planning
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="/api/network-visibility" class="btn btn-outline-info btn-lg w-100 mb-3">
+                            <i class="fas fa-eye"></i><br>
+                            Network Visibility
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="/api/shipments" class="btn btn-outline-success btn-lg w-100 mb-3">
+                            <i class="fas fa-shipping-fast"></i><br>
+                            Shipment Tracking
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="/api/business-intelligence" class="btn btn-outline-warning btn-lg w-100 mb-3">
+                            <i class="fas fa-brain"></i><br>
+                            Business Intelligence
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

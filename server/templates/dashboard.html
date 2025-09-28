@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SAL Brewing Company{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chart-line"></i> Network Operations Dashboard</h1>
+    <p class="text-muted">Real-time overview of SAL Brewing Company's distribution network</p>
+</div>
+
+<div class="row">
+    <!-- Key Metrics -->
+    <div class="col-md-3">
+        <div class="stats-card">
+            <h4><i class="fas fa-industry"></i> Breweries</h4>
+            <h2>{{ network_stats.breweries }}</h2>
+            <small>Production facilities</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <h4><i class="fas fa-warehouse"></i> Distribution Centers</h4>
+            <h2>{{ network_stats.distribution_centers }}</h2>
+            <small>Regional & metro DCs</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <h4><i class="fas fa-truck"></i> Wholesalers</h4>
+            <h2>{{ network_stats.wholesalers }}</h2>
+            <small>Partner network</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card">
+            <h4><i class="fas fa-route"></i> Active Routes</h4>
+            <h2>{{ network_stats.routes }}</h2>
+            <small>Distribution routes</small>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- Quick Actions -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-map"></i> Network Visualization</h5>
+            </div>
+            <div class="card-body">
+                <p>View the complete SAL distribution network with interactive mapping.</p>
+                <a href="/network-map" class="btn btn-primary">
+                    <i class="fas fa-external-link-alt"></i> Open Network Map
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cogs"></i> Operations Center</h5>
+            </div>
+            <div class="card-body">
+                <p>Monitor production, distribution, and wholesaler operations.</p>
+                <a href="/operations" class="btn btn-success">
+                    <i class="fas fa-play"></i> Launch Operations
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- Recent Activity -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-activity"></i> Network Activity</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Facility</th>
+                                <th>Type</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Capacity Utilization</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for facility in recent_activity %}
+                            <tr>
+                                <td>{{ facility.name }}</td>
+                                <td>
+                                    {% if facility.type == 'brewery' %}
+                                        <span class="badge bg-primary">Brewery</span>
+                                    {% elif facility.type == 'dc' %}
+                                        <span class="badge bg-info">Distribution Center</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Wholesaler</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ facility.location }}</td>
+                                <td>
+                                    <span class="badge bg-success">Active</span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar" role="progressbar" 
+                                             style="width: {{ facility.utilization }}%">
+                                            {{ facility.utilization }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Status -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-server"></i> System Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Network Connectivity</span>
+                    <span class="badge bg-success">Online</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Data Synchronization</span>
+                    <span class="badge bg-success">Active</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Route Optimization</span>
+                    <span class="badge bg-warning">Processing</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Reporting System</span>
+                    <span class="badge bg-success">Available</span>
+                </div>
+                
+                <hr>
+                <small class="text-muted">
+                    Last updated: {{ current_time }}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - SAL Brewing Company{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chart-pie"></i> Analytics & Reporting</h1>
+    <p class="text-muted">Business intelligence and performance analytics for the SAL network</p>
+</div>
+
+<div class="row">
+    <!-- Network Performance -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-tachometer-alt"></i> Network Performance</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="performanceChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Regional Distribution -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-map-marked-alt"></i> Regional Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="regionalChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- Key Metrics -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line"></i> Performance Metrics</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Current Value</th>
+                                <th>Target</th>
+                                <th>Performance</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Production Efficiency</strong></td>
+                                <td>94.2%</td>
+                                <td>95.0%</td>
+                                <td><span class="badge bg-warning">Below Target</span></td>
+                                <td><i class="fas fa-arrow-up text-success"></i> +2.1%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Distribution Accuracy</strong></td>
+                                <td>99.1%</td>
+                                <td>98.5%</td>
+                                <td><span class="badge bg-success">Above Target</span></td>
+                                <td><i class="fas fa-arrow-up text-success"></i> +0.6%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Route Optimization</strong></td>
+                                <td>97.8%</td>
+                                <td>96.0%</td>
+                                <td><span class="badge bg-success">Above Target</span></td>
+                                <td><i class="fas fa-arrow-up text-success"></i> +1.8%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Network Coverage</strong></td>
+                                <td>98.5%</td>
+                                <td>98.0%</td>
+                                <td><span class="badge bg-success">Above Target</span></td>
+                                <td><i class="fas fa-minus text-muted"></i> 0.0%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Cost Efficiency</strong></td>
+                                <td>$2.14/case</td>
+                                <td>$2.20/case</td>
+                                <td><span class="badge bg-success">Above Target</span></td>
+                                <td><i class="fas fa-arrow-down text-success"></i> -$0.06</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Reports -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-file-alt"></i> Quick Reports</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="/api/business-intelligence/executive-dashboard" class="btn btn-outline-primary">
+                        <i class="fas fa-chart-pie"></i> Executive Dashboard
+                    </a>
+                    <a href="/api/network-visibility/performance-metrics" class="btn btn-outline-info">
+                        <i class="fas fa-tachometer-alt"></i> Performance Report
+                    </a>
+                    <a href="/api/network-planning/optimization-report" class="btn btn-outline-success">
+                        <i class="fas fa-route"></i> Route Analysis
+                    </a>
+                    <a href="/api/network-visibility/capacity-analysis" class="btn btn-outline-warning">
+                        <i class="fas fa-warehouse"></i> Capacity Report
+                    </a>
+                </div>
+                
+                <hr>
+                
+                <h6>Data Export</h6>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-download"></i> Export to Excel
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-file-pdf"></i> Generate PDF Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Advanced Analytics -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-brain"></i> Advanced Analytics Tools</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center p-3 border rounded">
+                            <i class="fas fa-robot fa-3x text-primary mb-3"></i>
+                            <h5>Predictive Analytics</h5>
+                            <p class="text-muted">Forecast demand and optimize inventory levels</p>
+                            <button class="btn btn-primary">Launch Analysis</button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3 border rounded">
+                            <i class="fas fa-project-diagram fa-3x text-success mb-3"></i>
+                            <h5>Network Optimization</h5>
+                            <p class="text-muted">Optimize routes and distribution strategies</p>
+                            <button class="btn btn-success">Run Optimization</button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3 border rounded">
+                            <i class="fas fa-search-dollar fa-3x text-warning mb-3"></i>
+                            <h5>Cost Analysis</h5>
+                            <p class="text-muted">Analyze costs and identify savings opportunities</p>
+                            <button class="btn btn-warning">Start Analysis</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Performance Chart
+const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+new Chart(performanceCtx, {
+    type: 'line',
+    data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+        datasets: [{
+            label: 'Production Efficiency',
+            data: [89, 92, 88, 94, 96, 94],
+            borderColor: 'rgb(75, 192, 192)',
+            tension: 0.1
+        }, {
+            label: 'Distribution Accuracy',
+            data: [95, 97, 98, 99, 98, 99],
+            borderColor: 'rgb(255, 99, 132)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: false,
+                min: 80
+            }
+        }
+    }
+});
+
+// Regional Chart
+const regionalCtx = document.getElementById('regionalChart').getContext('2d');
+new Chart(regionalCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['West', 'Midwest', 'South', 'Northeast'],
+        datasets: [{
+            data: [25, 35, 30, 10],
+            backgroundColor: [
+                'rgb(255, 99, 132)',
+                'rgb(54, 162, 235)',
+                'rgb(255, 205, 86)',
+                'rgb(75, 192, 192)'
+            ]
+        }]
+    },
+    options: {
+        responsive: true
+    }
+});
+</script>
+{% endblock %}

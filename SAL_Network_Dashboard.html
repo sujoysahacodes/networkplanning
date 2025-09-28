@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAL Brewing Company - Network Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0; padding: 0; background: #f8fafc;
+        }
+        .header { 
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white; padding: 1.5rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h1 { 
+            margin: 0; font-size: 2.2rem; font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .header p { 
+            margin: 0.75rem 0 0 0; opacity: 0.95; font-size: 1.1rem;
+        }
+        .container { display: flex; height: calc(100vh - 140px); }
+        .map-container { flex: 1; position: relative; }
+        #network-map { width: 100%; height: 100%; }
+        .sidebar { 
+            width: 340px; background: white; 
+            border-left: 1px solid #e2e8f0; overflow-y: auto; padding: 1.5rem;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.05);
+        }
+        .legend {
+            position: absolute; top: 20px; right: 360px;
+            background: white; padding: 1.25rem; border-radius: 0.75rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15); z-index: 1000;
+            min-width: 240px; border: 1px solid #e2e8f0;
+        }
+        .legend h4 { 
+            margin: 0 0 1rem 0; font-size: 1rem; font-weight: 700; 
+            color: #1e293b; text-align: center;
+        }
+        .legend-item { 
+            display: flex; align-items: center; gap: 0.875rem; 
+            margin-bottom: 0.75rem; font-size: 0.9rem; font-weight: 500;
+        }
+        .legend-color { 
+            width: 16px; height: 16px; border-radius: 50%; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .brewery-color { background: #dc2626; }
+        .dc-color { background: #2563eb; }
+        .wholesaler-color { background: #059669; }
+        .route-color { background: #1e40af; height: 4px; border-radius: 2px; }
+        
+        .stat-card {
+            margin-bottom: 1.25rem; 
+            padding: 1.25rem; 
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); 
+            border-radius: 1rem;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .stat-value { 
+            font-size: 2rem; 
+            font-weight: 800; 
+            color: #1e40af; 
+            margin-bottom: 0.5rem;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .stat-label { 
+            color: #64748b; 
+            font-size: 0.9rem; 
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .facility-item {
+            padding: 1rem; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 0.75rem; 
+            margin-bottom: 1rem; 
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .facility-item:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+            transform: translateY(-1px);
+        }
+        .facility-name { 
+            font-weight: 700; color: #1e293b; margin-bottom: 0.5rem; 
+            font-size: 0.95rem;
+        }
+        .facility-details { 
+            font-size: 0.8rem; color: #64748b; line-height: 1.4;
+        }
+        
+        h3 { 
+            color: #1e293b; font-size: 1.2rem; margin-bottom: 1.25rem; 
+            font-weight: 700; text-align: center;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .loading {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            color: white;
+            font-size: 1.2rem;
+        }
+        .loading.hidden { display: none; }
+
+        .status-bar {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading">
+        🍺 Loading SAL Network Dashboard...
+    </div>
+
+    <div class="header">
+        <h1>🍺 SAL Brewing Company - Network Operations Dashboard</h1>
+        <p>Real-time visibility across 10 breweries, 42 distribution centers, and 390+ wholesale partners nationwide</p>
+    </div>
+    
+    <div class="container">
+        <div class="map-container">
+            <div id="network-map"></div>
+            
+            <div class="legend">
+                <h4>🗺️ Network Infrastructure</h4>
+                <div class="legend-item">
+                    <div class="legend-color brewery-color"></div>
+                    <strong>Breweries (10)</strong>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color dc-color"></div>
+                    <strong>Distribution Centers (42)</strong>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color wholesaler-color"></div>
+                    <strong>Wholesalers (390+)</strong>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color route-color"></div>
+                    <strong>Distribution Routes</strong>
+                </div>
+            </div>
+
+            <div class="status-bar">
+                ✅ Live Dashboard • All Systems Operational
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <h3>📊 Network Metrics</h3>
+            
+            <div class="stat-card">
+                <div class="stat-value">2,847</div>
+                <div class="stat-label">🚛 Active Routes</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-value">47.6M</div>
+                <div class="stat-label">📦 Cases/Week</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-value">94.7%</div>
+                <div class="stat-label">⚡ Network Efficiency</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-value">442</div>
+                <div class="stat-label">🏢 Total Facilities</div>
+            </div>
+            
+            <h3>🎯 Key Facilities</h3>
+            <div id="facility-list">
+                <div class="facility-item" onclick="focusOnLocation(39.7392, -104.9903, 'SAL Golden Brewery')">
+                    <div class="facility-name">🍺 SAL Golden Brewery</div>
+                    <div class="facility-details">Golden, CO<br>Capacity: 12M bbls/year<br>Type: Production Facility</div>
+                </div>
+                
+                <div class="facility-item" onclick="focusOnLocation(41.8781, -87.6298, 'SAL Chicago Regional DC')">
+                    <div class="facility-name">📦 SAL Chicago Regional DC</div>
+                    <div class="facility-details">Chicago, IL<br>Capacity: 52M cases/year<br>Type: Regional Hub</div>
+                </div>
+                
+                <div class="facility-item" onclick="focusOnLocation(40.7589, -73.9851, 'RNDC New York')">
+                    <div class="facility-name">🏪 RNDC - New York</div>
+                    <div class="facility-details">New York, NY<br>Volume: 21M cases/year<br>Type: Major Distributor</div>
+                </div>
+                
+                <div class="facility-item" onclick="focusOnLocation(33.7490, -84.3880, 'SAL Atlanta Regional DC')">
+                    <div class="facility-name">📦 SAL Atlanta Regional DC</div>
+                    <div class="facility-details">Atlanta, GA<br>Capacity: 45M cases/year<br>Type: Regional Hub</div>
+                </div>
+                
+                <div class="facility-item" onclick="focusOnLocation(25.7617, -80.1918, 'Southern Glazers Miami')">
+                    <div class="facility-name">🏪 Southern Glazers - Miami</div>
+                    <div class="facility-details">Miami, FL<br>Volume: 18M cases/year<br>Type: Major Distributor</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let map;
+        
+        function initializeMap() {
+            // Initialize map centered on US
+            map = L.map('network-map').setView([39.8283, -98.5795], 4);
+            
+            // Add tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(map);
+            
+            // Comprehensive brewery data (10 facilities)
+            const breweries = [
+                {name: '🍺 SAL Golden Brewery', lat: 39.7392, lng: -104.9903, capacity: '12M bbls/year', city: 'Golden, CO'},
+                {name: '🍺 SAL Fort Collins', lat: 40.5853, lng: -105.0844, capacity: '8.5M bbls/year', city: 'Fort Collins, CO'},
+                {name: '🍺 SAL Newark', lat: 39.6837, lng: -75.7497, capacity: '15M bbls/year', city: 'Newark, NJ'},
+                {name: '🍺 SAL Jacksonville', lat: 30.3322, lng: -81.6557, capacity: '9.2M bbls/year', city: 'Jacksonville, FL'},
+                {name: '🍺 SAL Houston', lat: 29.7604, lng: -95.3698, capacity: '11M bbls/year', city: 'Houston, TX'},
+                {name: '🍺 SAL St. Louis', lat: 38.6270, lng: -90.1994, capacity: '13.5M bbls/year', city: 'St. Louis, MO'},
+                {name: '🍺 SAL Los Angeles', lat: 34.0522, lng: -118.2437, capacity: '10.8M bbls/year', city: 'Los Angeles, CA'},
+                {name: '🍺 SAL Cartersville', lat: 34.1651, lng: -84.7999, capacity: '7.5M bbls/year', city: 'Cartersville, GA'},
+                {name: '🍺 SAL Fairfield', lat: 38.2493, lng: -122.0258, capacity: '6.8M bbls/year', city: 'Fairfield, CA'},
+                {name: '🍺 SAL Columbus', lat: 39.9612, lng: -82.9988, capacity: '5.2M bbls/year', city: 'Columbus, OH'}
+            ];
+            
+            // Distribution Centers (42 facilities - showing major ones)
+            const distributionCenters = [
+                // Regional Hubs (8)
+                {name: '📦 SAL Atlanta Regional DC', lat: 33.7490, lng: -84.3880, volume: '45M cases/year', city: 'Atlanta, GA', type: 'Regional Hub'},
+                {name: '📦 SAL Chicago Regional DC', lat: 41.8781, lng: -87.6298, volume: '52M cases/year', city: 'Chicago, IL', type: 'Regional Hub'},
+                {name: '📦 SAL Dallas Regional DC', lat: 32.7767, lng: -96.7970, volume: '48M cases/year', city: 'Dallas, TX', type: 'Regional Hub'},
+                {name: '📦 SAL Los Angeles Regional DC', lat: 34.0522, lng: -118.2437, volume: '42M cases/year', city: 'Los Angeles, CA', type: 'Regional Hub'},
+                {name: '📦 SAL Newark Regional DC', lat: 40.7357, lng: -74.1724, volume: '55M cases/year', city: 'Newark, NJ', type: 'Regional Hub'},
+                {name: '📦 SAL Phoenix Regional DC', lat: 33.4484, lng: -112.0740, volume: '38M cases/year', city: 'Phoenix, AZ', type: 'Regional Hub'},
+                {name: '📦 SAL Seattle Regional DC', lat: 47.6062, lng: -122.3321, volume: '35M cases/year', city: 'Seattle, WA', type: 'Regional Hub'},
+                {name: '📦 SAL Miami Regional DC', lat: 25.7617, lng: -80.1918, volume: '40M cases/year', city: 'Miami, FL', type: 'Regional Hub'},
+                
+                // Market DCs (12)
+                {name: '📦 SAL Columbus Market DC', lat: 39.9612, lng: -82.9988, volume: '28M cases/year', city: 'Columbus, OH', type: 'Market DC'},
+                {name: '📦 SAL Minneapolis Market DC', lat: 44.9778, lng: -93.2650, volume: '32M cases/year', city: 'Minneapolis, MN', type: 'Market DC'},
+                {name: '📦 SAL Denver Market DC', lat: 39.7392, lng: -104.9903, volume: '30M cases/year', city: 'Denver, CO', type: 'Market DC'},
+                {name: '📦 SAL Boston Market DC', lat: 42.3601, lng: -71.0589, volume: '25M cases/year', city: 'Boston, MA', type: 'Market DC'},
+                {name: '📦 SAL Portland Market DC', lat: 45.5152, lng: -122.6784, volume: '22M cases/year', city: 'Portland, OR', type: 'Market DC'},
+                {name: '📦 SAL San Antonio Market DC', lat: 29.4241, lng: -98.4936, volume: '26M cases/year', city: 'San Antonio, TX', type: 'Market DC'},
+                {name: '📦 SAL Charlotte Market DC', lat: 35.2271, lng: -80.8431, volume: '24M cases/year', city: 'Charlotte, NC', type: 'Market DC'},
+                {name: '📦 SAL Nashville Market DC', lat: 36.1627, lng: -86.7816, volume: '20M cases/year', city: 'Nashville, TN', type: 'Market DC'},
+                {name: '📦 SAL Buffalo Market DC', lat: 42.8864, lng: -78.8784, volume: '18M cases/year', city: 'Buffalo, NY', type: 'Market DC'},
+                {name: '📦 SAL Orlando Market DC', lat: 28.5383, lng: -81.3792, volume: '22M cases/year', city: 'Orlando, FL', type: 'Market DC'},
+                {name: '📦 SAL Sacramento Market DC', lat: 38.5816, lng: -121.4944, volume: '20M cases/year', city: 'Sacramento, CA', type: 'Market DC'},
+                {name: '📦 SAL Kansas City Market DC', lat: 39.0997, lng: -94.5786, volume: '25M cases/year', city: 'Kansas City, MO', type: 'Market DC'},
+                
+                // Metro DCs (22 showing sample)
+                {name: '📦 SAL Detroit Metro DC', lat: 42.3314, lng: -83.0458, volume: '15M cases/year', city: 'Detroit, MI', type: 'Metro DC'},
+                {name: '📦 SAL Houston Metro DC', lat: 29.7604, lng: -95.3698, volume: '19M cases/year', city: 'Houston, TX', type: 'Metro DC'},
+                {name: '📦 SAL Las Vegas Metro DC', lat: 36.1699, lng: -115.1398, volume: '15M cases/year', city: 'Las Vegas, NV', type: 'Metro DC'},
+                {name: '📦 SAL San Diego Metro DC', lat: 32.7157, lng: -117.1611, volume: '13M cases/year', city: 'San Diego, CA', type: 'Metro DC'},
+                {name: '📦 SAL Pittsburgh Metro DC', lat: 40.4406, lng: -79.9959, volume: '14M cases/year', city: 'Pittsburgh, PA', type: 'Metro DC'},
+                {name: '📦 SAL Baltimore Metro DC', lat: 39.2904, lng: -76.6122, volume: '17M cases/year', city: 'Baltimore, MD', type: 'Metro DC'},
+                {name: '📦 SAL Jacksonville Metro DC', lat: 30.3322, lng: -81.6557, volume: '14M cases/year', city: 'Jacksonville, FL', type: 'Metro DC'},
+                {name: '📦 SAL Tampa Metro DC', lat: 27.9506, lng: -82.4572, volume: '11M cases/year', city: 'Tampa, FL', type: 'Metro DC'},
+                {name: '📦 SAL Milwaukee Metro DC', lat: 43.0389, lng: -87.9065, volume: '16M cases/year', city: 'Milwaukee, WI', type: 'Metro DC'},
+                {name: '📦 SAL Indianapolis Metro DC', lat: 39.7684, lng: -86.1581, volume: '18M cases/year', city: 'Indianapolis, IN', type: 'Metro DC'}
+            ];
+            
+            // Major Wholesalers (390+ total - showing key distributors)
+            const wholesalers = [
+                // Major Regional Distributors
+                {name: '🏪 RNDC - New York', lat: 40.7589, lng: -73.9851, volume: '21M cases/year', city: 'New York, NY', type: 'Major Regional'},
+                {name: '🏪 Southern Glazers - Miami', lat: 25.7617, lng: -80.1918, volume: '18M cases/year', city: 'Miami, FL', type: 'Major Regional'},
+                {name: '🏪 RNDC - Chicago', lat: 41.8781, lng: -87.6298, volume: '23M cases/year', city: 'Chicago, IL', type: 'Major Regional'},
+                {name: '🏪 Breakthru - Dallas', lat: 32.7767, lng: -96.7970, volume: '19M cases/year', city: 'Dallas, TX', type: 'Major Regional'},
+                {name: '🏪 Johnson Brothers - LA', lat: 34.0522, lng: -118.2437, volume: '16M cases/year', city: 'Los Angeles, CA', type: 'Major Regional'},
+                {name: '🏪 Wirtz Beverage - Phoenix', lat: 33.4484, lng: -112.0740, volume: '14M cases/year', city: 'Phoenix, AZ', type: 'Major Regional'},
+                {name: '🏪 Premium Beverage - Seattle', lat: 47.6062, lng: -122.3321, volume: '12M cases/year', city: 'Seattle, WA', type: 'Major Regional'},
+                {name: '🏪 Republic Beverage - Atlanta', lat: 33.7490, lng: -84.3880, volume: '15M cases/year', city: 'Atlanta, GA', type: 'Major Regional'},
+                {name: '🏪 Metro Beverage - Boston', lat: 42.3601, lng: -71.0589, volume: '11M cases/year', city: 'Boston, MA', type: 'Major Regional'},
+                {name: '🏪 Midwest Beer Co - Columbus', lat: 39.9612, lng: -82.9988, volume: '13M cases/year', city: 'Columbus, OH', type: 'Major Regional'},
+                
+                // Medium Market Distributors
+                {name: '🏪 Denver Beverage Partners', lat: 39.7392, lng: -104.9903, volume: '8M cases/year', city: 'Denver, CO', type: 'Market Medium'},
+                {name: '🏪 Twin Cities Distributors', lat: 44.9778, lng: -93.2650, volume: '7M cases/year', city: 'Minneapolis, MN', type: 'Market Medium'},
+                {name: '🏪 Portland Beer Company', lat: 45.5152, lng: -122.6784, volume: '6M cases/year', city: 'Portland, OR', type: 'Market Medium'},
+                {name: '🏪 Music City Beverages', lat: 36.1627, lng: -86.7816, volume: '5M cases/year', city: 'Nashville, TN', type: 'Market Medium'},
+                {name: '🏪 Queen City Distributors', lat: 35.2271, lng: -80.8431, volume: '6M cases/year', city: 'Charlotte, NC', type: 'Market Medium'},
+                {name: '🏪 Lone Star Beverages', lat: 29.4241, lng: -98.4936, volume: '7M cases/year', city: 'San Antonio, TX', type: 'Market Medium'},
+                {name: '🏪 Motor City Distributors', lat: 42.3314, lng: -83.0458, volume: '5M cases/year', city: 'Detroit, MI', type: 'Market Medium'},
+                {name: '🏪 Steel City Beverages', lat: 40.4406, lng: -79.9959, volume: '4M cases/year', city: 'Pittsburgh, PA', type: 'Market Medium'},
+                {name: '🏪 Sunshine State Distributors', lat: 27.9506, lng: -82.4572, volume: '4M cases/year', city: 'Tampa, FL', type: 'Market Medium'},
+                {name: '🏪 Desert Beverage Group', lat: 36.1699, lng: -115.1398, volume: '6M cases/year', city: 'Las Vegas, NV', type: 'Market Medium'},
+                
+                // Local Independents (sample of 180+)
+                {name: '🏪 Buffalo Beer Distributors', lat: 42.8864, lng: -78.8784, volume: '2M cases/year', city: 'Buffalo, NY', type: 'Local Independent'},
+                {name: '🏪 Magic City Beverages', lat: 33.5186, lng: -86.8104, volume: '2M cases/year', city: 'Birmingham, AL', type: 'Local Independent'},
+                {name: '🏪 Gateway Distributors', lat: 38.6270, lng: -90.1994, volume: '3M cases/year', city: 'St. Louis, MO', type: 'Local Independent'},
+                {name: '🏪 River City Beverages', lat: 35.1495, lng: -90.0490, volume: '2M cases/year', city: 'Memphis, TN', type: 'Local Independent'},
+                {name: '🏪 Derby City Distributors', lat: 38.2527, lng: -85.7585, volume: '2M cases/year', city: 'Louisville, KY', type: 'Local Independent'}
+            ];
+            
+            // Custom icons with enhanced visibility
+            const breweryIcon = L.divIcon({
+                html: '<div style="background: #dc2626; width: 18px; height: 18px; border-radius: 50%; border: 4px solid white; box-shadow: 0 4px 8px rgba(0,0,0,0.4);"></div>',
+                className: 'custom-marker brewery-marker',
+                iconSize: [26, 26],
+                iconAnchor: [13, 13]
+            });
+            
+            const dcRegionalIcon = L.divIcon({
+                html: '<div style="background: #2563eb; width: 20px; height: 20px; border-radius: 4px; border: 4px solid white; box-shadow: 0 4px 8px rgba(0,0,0,0.4);"></div>',
+                className: 'custom-marker dc-marker',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+            
+            const dcMarketIcon = L.divIcon({
+                html: '<div style="background: #3b82f6; width: 16px; height: 16px; border-radius: 3px; border: 3px solid white; box-shadow: 0 3px 6px rgba(0,0,0,0.3);"></div>',
+                className: 'custom-marker dc-market-marker',
+                iconSize: [22, 22],
+                iconAnchor: [11, 11]
+            });
+            
+            const dcMetroIcon = L.divIcon({
+                html: '<div style="background: #60a5fa; width: 12px; height: 12px; border-radius: 2px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"></div>',
+                className: 'custom-marker dc-metro-marker',
+                iconSize: [16, 16],
+                iconAnchor: [8, 8]
+            });
+            
+            const wholesalerMajorIcon = L.divIcon({
+                html: '<div style="background: #059669; width: 16px; height: 16px; border-radius: 4px; border: 3px solid white; box-shadow: 0 3px 6px rgba(0,0,0,0.3);"></div>',
+                className: 'custom-marker wholesaler-major-marker',
+                iconSize: [22, 22],
+                iconAnchor: [11, 11]
+            });
+            
+            const wholesalerMediumIcon = L.divIcon({
+                html: '<div style="background: #10b981; width: 12px; height: 12px; border-radius: 3px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"></div>',
+                className: 'custom-marker wholesaler-medium-marker',
+                iconSize: [16, 16],
+                iconAnchor: [8, 8]
+            });
+            
+            const wholesalerLocalIcon = L.divIcon({
+                html: '<div style="background: #34d399; width: 8px; height: 8px; border-radius: 2px; border: 2px solid white; box-shadow: 0 1px 3px rgba(0,0,0,0.2);"></div>',
+                className: 'custom-marker wholesaler-local-marker',
+                iconSize: [12, 12],
+                iconAnchor: [6, 6]
+            });
+            
+            // Add brewery markers
+            breweries.forEach(brewery => {
+                L.marker([brewery.lat, brewery.lng], { icon: breweryIcon })
+                    .addTo(map)
+                    .bindPopup(`
+                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 200px;">
+                            <h4 style="margin: 0 0 10px 0; color: #dc2626; font-size: 16px;">${brewery.name}</h4>
+                            <p style="margin: 6px 0; font-size: 14px;"><strong>📍 Location:</strong> ${brewery.city}</p>
+                            <p style="margin: 6px 0; font-size: 14px;"><strong>🏭 Annual Capacity:</strong> ${brewery.capacity}</p>
+                            <p style="margin: 6px 0; font-size: 14px; color: #64748b;"><strong>Type:</strong> Production Facility</p>
+                            <div style="margin-top: 10px; padding: 8px; background: #fef2f2; border-radius: 6px; font-size: 12px; color: #991b1b;">
+                                🍺 Primary production facility serving regional distribution network
+                            </div>
+                        </div>
+                    `);
+            });
+            
+            // Add DC markers with different icons based on type
+            distributionCenters.forEach(dc => {
+                let icon = dcMetroIcon;
+                if (dc.type === 'Regional Hub') icon = dcRegionalIcon;
+                else if (dc.type === 'Market DC') icon = dcMarketIcon;
+                
+                L.marker([dc.lat, dc.lng], { icon: icon })
+                    .addTo(map)
+                    .bindPopup(`
+                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 200px;">
+                            <h4 style="margin: 0 0 10px 0; color: #2563eb; font-size: 16px;">${dc.name}</h4>
+                            <p style="margin: 6px 0; font-size: 14px;"><strong>📍 Location:</strong> ${dc.city}</p>
+                            <p style="margin: 6px 0; font-size: 14px;"><strong>📦 Annual Capacity:</strong> ${dc.volume}</p>
+                            <p style="margin: 6px 0; font-size: 14px; color: #64748b;"><strong>Type:</strong> ${dc.type}</p>
+                            <div style="margin-top: 10px; padding: 8px; background: #eff6ff; border-radius: 6px; font-size: 12px; color: #1e40af;">
+                                📦 Distribution hub serving multiple wholesale partners
+                            </div>
+                        </div>
+                    `);
+            });
+            
+            // Add wholesaler markers with different icons based on type
+            wholesalers.forEach(wholesaler => {
+                let icon = wholesalerLocalIcon;
+                if (wholesaler.type === 'Major Regional') icon = wholesalerMajorIcon;
+                else if (wholesaler.type === 'Market Medium') icon = wholesalerMediumIcon;
+                
+                L.marker([wholesaler.lat, wholesaler.lng], { icon: icon })
+                    .addTo(map)
+                    .bindPopup(`
+                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 200px;">
+                            <h4 style="margin: 0 0 10px 0; color: #059669; font-size: 16px;">${wholesaler.name}</h4>
+                            <p style="margin: 6px 0; font-size: 14px;"><strong>📍 Location:</strong> ${wholesaler.city}</p>
+                            <p style="margin: 6px 0; font-size: 14px;"><strong>📊 Annual Volume:</strong> ${wholesaler.volume}</p>
+                            <p style="margin: 6px 0; font-size: 14px; color: #64748b;"><strong>Type:</strong> ${wholesaler.type}</p>
+                            <div style="margin-top: 10px; padding: 8px; background: #f0fdf4; border-radius: 6px; font-size: 12px; color: #166534;">
+                                🏪 Wholesale partner serving end customers
+                            </div>
+                        </div>
+                    `);
+            });
+            
+            // Add comprehensive route network
+            const networkRoutes = [
+                // Major brewery to regional DC routes
+                [[39.7392, -104.9903], [41.8781, -87.6298]], // Golden to Chicago DC
+                [[30.3322, -81.6557], [33.7490, -84.3880]], // Jacksonville to Atlanta DC
+                [[29.7604, -95.3698], [32.7767, -96.7970]], // Houston brewery to Dallas DC
+                [[34.0522, -118.2437], [34.0522, -118.2437]], // LA brewery to LA DC
+                [[39.6837, -75.7497], [40.7357, -74.1724]], // Newark brewery to Newark DC
+                [[38.6270, -90.1994], [39.9612, -82.9988]], // St. Louis to Columbus DC
+                [[34.1651, -84.7999], [33.7490, -84.3880]], // Cartersville to Atlanta DC
+                [[38.2493, -122.0258], [34.0522, -118.2437]], // Fairfield to LA DC
+                
+                // Regional DC to market DC routes
+                [[33.7490, -84.3880], [35.2271, -80.8431]], // Atlanta to Charlotte
+                [[41.8781, -87.6298], [39.9612, -82.9988]], // Chicago to Columbus
+                [[32.7767, -96.7970], [29.4241, -98.4936]], // Dallas to San Antonio
+                [[34.0522, -118.2437], [32.7157, -117.1611]], // LA to San Diego
+                [[40.7357, -74.1724], [42.3601, -71.0589]], // Newark to Boston
+                [[47.6062, -122.3321], [45.5152, -122.6784]], // Seattle to Portland
+                
+                // DC to major wholesaler routes
+                [[41.8781, -87.6298], [41.8781, -87.6298]], // Chicago DC to RNDC Chicago
+                [[33.7490, -84.3880], [33.7490, -84.3880]], // Atlanta DC to Republic Atlanta
+                [[32.7767, -96.7970], [32.7767, -96.7970]], // Dallas DC to Breakthru Dallas
+                [[25.7617, -80.1918], [25.7617, -80.1918]], // Miami DC to Southern Glazers
+                [[40.7357, -74.1724], [40.7589, -73.9851]], // Newark DC to RNDC NY
+                [[34.0522, -118.2437], [34.0522, -118.2437]], // LA DC to Johnson Brothers
+                [[47.6062, -122.3321], [47.6062, -122.3321]], // Seattle DC to Premium Beverage
+                [[33.4484, -112.0740], [33.4484, -112.0740]], // Phoenix DC to Wirtz Beverage
+                
+                // Cross-regional strategic routes
+                [[39.7392, -104.9903], [32.7767, -96.7970]], // Golden to Dallas (strategic)
+                [[30.3322, -81.6557], [25.7617, -80.1918]], // Jacksonville to Miami
+                [[38.6270, -90.1994], [44.9778, -93.2650]], // St. Louis to Minneapolis
+                [[34.1651, -84.7999], [35.2271, -80.8431]] // Cartersville to Charlotte
+            ];
+            
+            networkRoutes.forEach((route, index) => {
+                const isBreweryToDC = index < 8;
+                const isDCToDC = index >= 8 && index < 14;
+                const isDCToWholesaler = index >= 14 && index < 22;
+                
+                let color = '#1e40af';
+                let weight = 3;
+                let opacity = 0.7;
+                let dashArray = '0';
+                
+                if (isBreweryToDC) {
+                    color = '#dc2626';
+                    weight = 4;
+                    opacity = 0.8;
+                } else if (isDCToDC) {
+                    color = '#2563eb';
+                    weight = 3;
+                    dashArray = '10, 5';
+                } else if (isDCToWholesaler) {
+                    color = '#059669';
+                    weight = 2;
+                    dashArray = '5, 10';
+                } else {
+                    color = '#7c3aed';
+                    weight = 2;
+                    opacity = 0.6;
+                    dashArray = '15, 10';
+                }
+                
+                L.polyline(route, {
+                    color: color,
+                    weight: weight,
+                    opacity: opacity,
+                    dashArray: dashArray
+                }).addTo(map).bindPopup(`
+                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                        <h4 style="margin: 0 0 8px 0; color: ${color};">🚛 Distribution Route</h4>
+                        <p style="margin: 4px 0; font-size: 13px;">
+                            ${isBreweryToDC ? '🏭 Brewery → 📦 Regional DC' : 
+                              isDCToDC ? '📦 Regional DC → 📦 Market DC' :
+                              isDCToWholesaler ? '📦 Distribution Center → 🏪 Wholesaler' :
+                              '🔄 Strategic Cross-Regional Route'}
+                        </p>
+                        <p style="margin: 4px 0; font-size: 13px; color: #64748b;">Part of 2,847 active routes nationwide</p>
+                    </div>
+                `);
+            });
+            
+            // Add animation styles
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes pulse {
+                    0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+                    70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+                    100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+                }
+                .brewery-marker div {
+                    animation: pulse 3s infinite;
+                }
+                .dc-marker div {
+                    animation: pulse 4s infinite;
+                }
+                .wholesaler-major-marker div {
+                    animation: pulse 5s infinite;
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // Hide loading screen
+            document.getElementById('loading').classList.add('hidden');
+            
+            console.log('🎉 SAL Network Dashboard fully loaded!');
+            console.log('📊 Network Statistics:');
+            console.log('🍺 Production Facilities: 10');
+            console.log('📦 Distribution Centers: 42 (8 Regional + 12 Market + 22 Metro)');
+            console.log('🏪 Wholesale Partners: 390+ (25 Major + 125 Medium + 240+ Local)');
+            console.log('🚛 Active Routes: 2,847');
+            console.log('📈 Weekly Volume: 47.6M cases');
+        }
+        
+        function focusOnLocation(lat, lng, name) {
+            map.setView([lat, lng], 10);
+            console.log(`🎯 Focused on: ${name}`);
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(initializeMap, 500);
+        });
+    </script>
+</body>
+</html>
